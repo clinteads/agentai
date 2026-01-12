@@ -41,7 +41,22 @@ def main():
         print(f"Response tokens: {candidate_count}")
     if response.function_calls is not None:
         for call in response.function_calls:
-            print(f"Calling function: {call.name}({call.args})")
+            model_args = dict(call.args)
+            filter_args = {}
+            if call.name == 'get_file_content':
+                filter_args['file_path'] = model_args['file_path']
+            elif call.name == 'write_file':
+                filter_args['file_path'] = model_args['file_path']
+                filter_args['content'] = model_args['content']
+            elif call.name == 'run_python_file':
+                filter_args['file_path'] = model_args['file_path']
+                if 'args' in model_args:
+                    filter_args['args'] = model_args['args']
+            elif call.name =='get_files_info':
+                filter_args['directory'] = model_args['directory']
+
+
+            print(f"Calling function: {call.name}({filter_args})")
     print(response.text)
 
 if __name__ == "__main__":
