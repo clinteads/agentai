@@ -6,6 +6,10 @@ from google.genai import types
 
 import argparse
 
+from prompts import system_prompt
+
+from call_function import available_functions
+
 load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
 if not api_key:
@@ -26,7 +30,8 @@ def main():
 
     response = client.models.generate_content(
         model=genmodel,
-        contents=messages
+        contents=messages,
+        config=types.GenerateContentConfig(system_instruction=system_prompt, temperature=0, tools=[available_functions]),
     )
     prompt_count = response.usage_metadata.prompt_token_count
     candidate_count = response.usage_metadata.candidates_token_count
@@ -34,6 +39,9 @@ def main():
         print(f"User prompt: {args.user_prompt}")
         print(f"Prompt tokens: {prompt_count}")
         print(f"Response tokens: {candidate_count}")
+    if response.function_calls is not None:
+        for call in response.function_calls:
+            print(f"Calling function: {call.name}({call.args})")
     print(response.text)
 
 if __name__ == "__main__":
