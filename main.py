@@ -8,7 +8,7 @@ import argparse
 
 from prompts import system_prompt
 
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -40,24 +40,20 @@ def main():
         print(f"Prompt tokens: {prompt_count}")
         print(f"Response tokens: {candidate_count}")
     if response.function_calls is not None:
+        keep_results = []
         for call in response.function_calls:
-            model_args = dict(call.args)
-            filter_args = {}
-            if call.name == 'get_file_content':
-                filter_args['file_path'] = model_args['file_path']
-            elif call.name == 'write_file':
-                filter_args['file_path'] = model_args['file_path']
-                filter_args['content'] = model_args['content']
-            elif call.name == 'run_python_file':
-                filter_args['file_path'] = model_args['file_path']
-                if 'args' in model_args:
-                    filter_args['args'] = model_args['args']
-            elif call.name =='get_files_info':
-                filter_args['directory'] = model_args['directory']
+            print(f"Calling function: {call.name}({call.args})")
+            function_call_result = call_function(call)
+            if not function_call_result.parts:
+                raise Exception("Missing parts in response")
+            if not function_call_result.parts[0].function_response:
+                raise Exception("Missing Function response as part of response")
+            if not function_call_result.parts[0].function_response.response:
+                raise Exception("Missing response in the Function Response")
+            keep_results.append(function_call_result.parts[0])
+            if args.verbose == True:
+                print(f"-> {function_call_result.parts[0].function_response.response}")
 
-
-            print(f"Calling function: {call.name}({filter_args})")
-    print(response.text)
 
 if __name__ == "__main__":
     main()
